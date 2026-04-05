@@ -1,16 +1,15 @@
-from fastapi import APIRouter, HTTPException, Depends
-from fastapi.responses import Response
+from fastapi import APIRouter, HTTPException, Depends, Query, Response
 from database import get_db
 from routes.auth import require_admin, get_current_user
 from services.ml_service import predict
 from services.explainer_service import explain
 from services.bias_service import check_bias
 from services.feedback_service import generate_feedback
-from utils.pdf_utils import generate_pdf_report
 from utils.logger import get_logger
 from services.ml_service import FEATURE_NAMES
 from bson import ObjectId
 from datetime import datetime
+import io
 
 router = APIRouter(prefix="/predict", tags=["Prediction"])
 logger = get_logger(__name__)
@@ -95,7 +94,11 @@ async def run_prediction(
 
 
 @router.get("/report/{result_id}")
-async def download_report(result_id: str, current_user: dict = Depends(get_current_user)):
+async def download_report(
+    result_id: str,
+    format: str = Query("pdf", pattern="^(pdf|docx)$"),
+    current_user: dict = Depends(get_current_user),
+):
     db = get_db()
 
     try:
@@ -119,16 +122,53 @@ async def download_report(result_id: str, current_user: dict = Depends(get_curre
             + feedback_doc.get("improvement_suggestions", [])
         )
 
-    pdf_bytes = generate_pdf_report(
-        candidate_name=candidate_name,
-        score=result["score"],
-        decision=result["decision"],
-        confidence=result["confidence"],
-        explanations=result.get("explanations", []),
-        feedback=feedback_list,
-    )
+    # Build feature_scores_keyed from stored feature_breakdown
+    feature_scores_keyed = None
+    raw_breakdown = result.get("feature_breakdown")
+    if raw_breakdown:
+        try:
+            from services.explainer_service import FEATURE_LABELS
+            reverse_labels = {v: k for k, v in FEATURE_LABELS.items()}
+            feature_scores_keyed = {
+                reverse_labels.get(label, label): val
+                for label, val in raw_breakdown.items()
+            }
+        except Exception as e:
+            logger.warning(f"Could not build feature_scores_keyed: {e}")
+
+    try:
+        if format == "docx":
+            from utils.pdf_utils import generate_docx_report
+            content = generate_docx_report(
+                candidate_name=candidate_name,
+                score=result["score"],
+                decision=result["decision"],
+                confidence=result["confidence"],
+                explanations=result.get("explanations", []),
+                feedback=feedback_list,
+                feature_scores=feature_scores_keyed,
+            )
+            media_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            filename = f"report_{candidate_name.replace(' ', '_')}.docx"
+        else:
+            from utils.pdf_utils import generate_pdf_report
+            content = generate_pdf_report(
+                candidate_name=candidate_name,
+                score=result["score"],
+                decision=result["decision"],
+                confidence=result["confidence"],
+                explanations=result.get("explanations", []),
+                feedback=feedback_list,
+                feature_scores=feature_scores_keyed,
+            )
+            media_type = "application/pdf"
+            filename = f"report_{candidate_name.replace(' ', '_')}.pdf"
+    except Exception as e:
+        logger.error(f"Report generation error: {e}")
+        raise HTTPException(status_code=500, detail=f"Report generation failed: {str(e)}")
+
     return Response(
-        content=pdf_bytes,
-        media_type="application/pdf",
-        headers={"Content-Disposition": f"attachment; filename=report_{candidate_name.replace(' ', '_')}.pdf"},
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
     )

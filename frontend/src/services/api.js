@@ -41,7 +41,34 @@ export const uploadTranscript = (candidateId, formData) =>
 // ── Process & Predict ─────────────────────────────────────────────────────────
 export const processInterview = (interviewId) => api.post(`/process/${interviewId}`)
 export const runPrediction = (interviewId) => api.post(`/predict/${interviewId}`)
-export const getReportUrl = (resultId) => `/api/predict/report/${resultId}`
+export const getReportUrl = (resultId, format = 'pdf') => `/api/predict/report/${resultId}?format=${format}`
+
+export const downloadReport = async (resultId, format = 'pdf') => {
+  const res = await api.get(`/predict/report/${resultId}?format=${format}`, { responseType: 'blob' })
+  // Check if server returned an error (blob will be JSON)
+  const contentType = res.headers['content-type'] || ''
+  if (contentType.includes('application/json')) {
+    const text = await res.data.text()
+    try {
+      const json = JSON.parse(text)
+      throw new Error(json.detail || 'Download failed')
+    } catch {
+      throw new Error('Download failed')
+    }
+  }
+  const mime = format === 'docx'
+    ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    : 'application/pdf'
+  const blob = new Blob([res.data], { type: mime })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `report.${format}`
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
 
 // ── Dashboard ─────────────────────────────────────────────────────────────────
 export const getRecruiterDashboard = () => api.get('/dashboard/recruiter')

@@ -1,0 +1,4 @@
+# file: C:\Users\BHANU\OneDrive\Documents\fp\backend\routes\candidate_operations.py
+# hypothesis_version: 6.151.11
+
+[0.0, 400, 403, '$set', '.m4a', '.mp3', '.pdf', '.wav', '/candidate', '/self_evaluate', 'Candidate', 'Candidate Operations', 'Communication', 'Not Specified', 'Self-Evaluated Mock', '_id', 'bias_flags', 'candidate', 'candidate_id', 'confidence', 'created_at', 'decision', 'education', 'email', 'experience_years', 'explanations', 'feature_breakdown', 'feature_vector', 'file_name', 'interview_id', 'job_role', 'latin-1', 'message', 'name', 'nlp_features', 'processed', 'reasons', 'result_id', 'role', 'score', 'shap_values', 'skills', 'transcript_text', 'uploaded_by', 'username', 'utf-8']

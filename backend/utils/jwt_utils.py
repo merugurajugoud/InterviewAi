@@ -5,7 +5,9 @@ from fastapi import HTTPException, status
 import os
 from dotenv import load_dotenv
 
-load_dotenv()
+_here = os.path.dirname(os.path.abspath(__file__))
+load_dotenv(os.path.join(_here, '..', '.env'))
+load_dotenv(os.path.join(_here, '..', '..', '.env'))
 
 SECRET_KEY = os.getenv("SECRET_KEY", "supersecretkey123")
 ALGORITHM = os.getenv("ALGORITHM", "HS256")

@@ -1,0 +1,4 @@
+# file: C:\Users\BHANU\OneDrive\Documents\fp\backend\routes\predict.py
+# hypothesis_version: 6.151.11
+
+[400, 404, '/predict', '/report/{result_id}', '/{interview_id}', 'Candidate not found', 'Content-Disposition', 'Interview not found', 'Invalid interview ID', 'Invalid result ID', 'Prediction', 'Result not found', 'Unknown', '_id', 'application/pdf', 'bias_flags', 'candidate_id', 'communication_gaps', 'confidence', 'created_at', 'decision', 'education', 'experience_gaps', 'experience_years', 'explanations', 'feature_breakdown', 'feature_vector', 'feedback', 'interview_id', 'job_role', 'name', 'nlp_features', 'processed', 'reasons', 'result_id', 'score', 'shap_values', 'skill_gaps', 'skills']

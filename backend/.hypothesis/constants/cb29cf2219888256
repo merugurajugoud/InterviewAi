@@ -1,0 +1,4 @@
+# file: C:\Users\BHANU\OneDrive\Documents\fp\backend\routes\auth.py
+# hypothesis_version: 6.151.11
+
+[403, '/auth', '/login', '/me', '/register', 'Authentication', '_id', 'admin', 'hashed_password', 'id', 'role', 'sub']

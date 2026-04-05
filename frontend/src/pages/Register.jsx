@@ -8,12 +8,25 @@ export default function Register() {
   const [params] = useSearchParams()
   const role = params.get('role') || 'candidate'
   const [form, setForm] = useState({ username: '', email: '', password: '', role })
+  const [errors, setErrors] = useState({})
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
 
+  const validateForm = () => {
+    const newErrors = {}
+    if (form.username.length < 3) newErrors.username = 'Username must be at least 3 characters'
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) newErrors.email = 'Invalid email format'
+    if (form.password.length < 6) newErrors.password = 'Password must be at least 6 characters'
+    setErrors(newErrors)
+    return Object.keys(newErrors).length === 0
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (form.password.length < 6) { toast.error('Password must be at least 6 characters'); return }
+    if (!validateForm()) {
+      toast.error('Please fix the errors in the form')
+      return
+    }
     setLoading(true)
     try {
       await registerUser(form)
@@ -45,24 +58,32 @@ export default function Register() {
               <label className="label">Username</label>
               <input
                 id="username"
-                className="input"
+                className={`input ${errors.username ? 'border-red-500/50 focus:border-red-500 focus:ring-red-500/20' : ''}`}
                 placeholder="johndoe"
                 value={form.username}
-                onChange={(e) => setForm({ ...form, username: e.target.value })}
+                onChange={(e) => {
+                  setForm({ ...form, username: e.target.value })
+                  if (errors.username) setErrors({ ...errors, username: null })
+                }}
                 required
               />
+              {errors.username && <p className="text-red-400 text-xs mt-1.5">{errors.username}</p>}
             </div>
             <div>
               <label className="label">Email</label>
               <input
                 id="reg-email"
                 type="email"
-                className="input"
+                className={`input ${errors.email ? 'border-red-500/50 focus:border-red-500 focus:ring-red-500/20' : ''}`}
                 placeholder="you@example.com"
                 value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                onChange={(e) => {
+                  setForm({ ...form, email: e.target.value })
+                  if (errors.email) setErrors({ ...errors, email: null })
+                }}
                 required
               />
+              {errors.email && <p className="text-red-400 text-xs mt-1.5">{errors.email}</p>}
             </div>
             <div>
               <label className="label">Role</label>
@@ -81,12 +102,16 @@ export default function Register() {
               <input
                 id="reg-password"
                 type="password"
-                className="input"
+                className={`input ${errors.password ? 'border-red-500/50 focus:border-red-500 focus:ring-red-500/20' : ''}`}
                 placeholder="Min 6 characters"
                 value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                onChange={(e) => {
+                  setForm({ ...form, password: e.target.value })
+                  if (errors.password) setErrors({ ...errors, password: null })
+                }}
                 required
               />
+              {errors.password && <p className="text-red-400 text-xs mt-1.5">{errors.password}</p>}
             </div>
             <button type="submit" disabled={loading} className="btn-primary w-full mt-2">
               {loading ? 'Creating account…' : 'Register'}

@@ -1,0 +1,4 @@
+# file: C:\Users\BHANU\OneDrive\Documents\fp\backend\services\explainer_service.py
+# hypothesis_version: 6.151.11
+
+[0.05, 0.2, 0.25, 0.3, 0.4, 0.45, 'Education level', 'Selected', 'Vocabulary richness', 'Years of experience', 'communication_score', 'education_score', 'experience_years', 'feature_breakdown', 'filler_ratio', 'keyword_match_score', 'reasons', 'sentiment_score', 'shap_values', 'skills_count', 'vocab_richness']

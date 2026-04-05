@@ -11,7 +11,16 @@ export function AuthProvider({ children }) {
     const token = localStorage.getItem('token')
     if (token) {
       getMe()
-        .then((res) => setUser(res.data))
+        .then((res) => {
+          const d = res.data
+          setUser({
+            access_token: token,
+            role: d.role || localStorage.getItem('role'),
+            user_id: d.id || d.user_id || localStorage.getItem('user_id'),
+            username: d.username || localStorage.getItem('username'),
+            email: d.email || localStorage.getItem('email'),
+          })
+        })
         .catch(() => localStorage.clear())
         .finally(() => setLoading(false))
     } else {
@@ -25,7 +34,13 @@ export function AuthProvider({ children }) {
     localStorage.setItem('user_id', tokenData.user_id)
     localStorage.setItem('username', tokenData.username)
     localStorage.setItem('email', tokenData.email || '')
-    setUser(tokenData)
+    setUser({
+      access_token: tokenData.access_token,
+      role: tokenData.role,
+      user_id: tokenData.user_id,
+      username: tokenData.username,
+      email: tokenData.email || '',
+    })
   }
 
   const logout = () => {

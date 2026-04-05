@@ -12,5 +12,6 @@ class ResultInDB(BaseModel):
     shap_values: Optional[dict] = None
     explanations: List[str] = []
     bias_flags: Optional[dict] = None
+    feature_breakdown: Optional[dict] = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
     id: Optional[str] = None

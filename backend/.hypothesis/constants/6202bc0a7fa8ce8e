@@ -1,0 +1,4 @@
+# file: C:\Users\BHANU\OneDrive\Documents\fp\backend\services\bias_service.py
+# hypothesis_version: 6.151.11
+
+[0.2, 0.5, 0.8, 0.9, 0.95, '[CANDIDATE]', 'communication_score', 'education_overweight', 'education_score', 'experience_years', 'gender_scrubbed', 'he', 'her', 'hers', 'herself', 'him', 'himself', 'his', 'keyword_match_score', 'name_anonymized', 'sentiment_extreme', 'sentiment_score', 'she', 'they']

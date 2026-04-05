@@ -80,14 +80,50 @@ def predict(nlp_features: dict, profile: dict) -> dict:
         prob = _model.predict_proba(scaled)[0]
         selected_prob = float(prob[1])
     else:
-        # Heuristic fallback (weighted average)
-        weights = [0.25, 0.20, 0.10, 0.10, -0.10, 0.20, 0.10, 0.05]
+        # Strict heuristic fallback
+        weights = [0.25, 0.20, 0.10, 0.10, -0.15, 0.20, 0.10, 0.05]
         raw = sum(w * v for w, v in zip(weights, feature_vec))
         selected_prob = max(0.0, min(raw, 1.0))
 
-    score = round(selected_prob * 100, 2)
-    decision = "Selected" if selected_prob >= 0.5 else "Rejected"
-    confidence = round(max(selected_prob, 1 - selected_prob) * 100, 2)
+    # ── Named feature values ─────────────────────────────────────────────────
+    kw   = feature_vec[0]   # keyword_match_score
+    comm = feature_vec[1]   # communication_score
+    exp  = feature_vec[5]   # experience_years (normalised 0-1)
+    edu  = feature_vec[6]   # education_score
+    fill = feature_vec[4]   # filler_ratio
+    skills = feature_vec[7] # skills_count (normalised)
+
+    # ── Hard-fail gates — applied REGARDLESS of model output ─────────────────
+    # Any single gate triggers rejection
+    hard_fail = (
+        kw < 0.15 or                        # barely any technical keywords
+        comm < 0.25 or                      # very poor communication structure
+        fill > 0.15 or                      # excessive filler words
+        skills < 0.05 or                    # essentially no skills listed
+        (kw < 0.25 and skills < 0.10) or    # weak tech + no skills
+        (exp < 0.10 and edu < 0.40)         # no experience AND low education
+    )
+
+    # ── Penalty: drag down score for weak profiles ───────────────────────────
+    # Penalise the raw probability before applying threshold
+    penalty = 0.0
+    if kw < 0.25:   penalty += 0.15
+    if comm < 0.40: penalty += 0.10
+    if fill > 0.10: penalty += 0.10
+    if skills < 0.15: penalty += 0.10
+    adjusted_prob = max(0.0, selected_prob - penalty)
+
+    # ── Selection threshold raised to 0.65 ───────────────────────────────────
+    SELECTION_THRESHOLD = 0.65
+
+    if hard_fail or adjusted_prob < SELECTION_THRESHOLD:
+        decision = "Rejected"
+        score = round(min(adjusted_prob * 100, 59.9), 2)
+    else:
+        decision = "Selected"
+        score = round(adjusted_prob * 100, 2)
+
+    confidence = round(max(adjusted_prob, 1 - adjusted_prob) * 100, 2)
 
     return {
         "score": score,

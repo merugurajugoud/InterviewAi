@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { getResult, getReportUrl } from '../services/api'
+import { getResult, downloadReport } from '../services/api'
 import toast from 'react-hot-toast'
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
@@ -45,14 +45,12 @@ export default function ResultPage() {
           <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-gray-400 hover:text-white text-sm">
             <ArrowLeft size={16} /> Back
           </button>
-          <a
-            href={getReportUrl(resultId)}
-            target="_blank"
-            rel="noreferrer"
+          <button
+            onClick={() => downloadReport(resultId, 'pdf')}
             className="btn-primary flex items-center gap-2"
           >
             <Download size={16} /> Download PDF Report
-          </a>
+          </button>
         </div>
 
         {/* Candidate + Decision Header */}

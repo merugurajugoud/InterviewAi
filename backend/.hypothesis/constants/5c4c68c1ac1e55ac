@@ -1,0 +1,4 @@
+# file: C:\Users\BHANU\OneDrive\Documents\fp\backend\routes\dashboard.py
+# hypothesis_version: 6.151.11
+
+[200, 400, 404, '/dashboard', '/recruiter', '/result/{result_id}', '0-20', '21-40', '41-60', '61-80', '81-100', 'Dashboard', 'Invalid result ID', 'Pending', 'Rejected', 'Result not found', 'Selected', '_id', 'analytics', 'avg_score', 'candidate', 'candidate_id', 'candidates', 'confidence', 'decision', 'decision_counts', 'email', 'feedback', 'id', 'interview_id', 'labels', 'message', 'result', 'result_id', 'score', 'score_distribution', 'total_candidates', 'values']

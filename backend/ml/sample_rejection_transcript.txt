@@ -1,0 +1,23 @@
+Interviewer: Can you tell me about your technical background?
+
+Candidate: Um, yeah so like I have done some coding before. I know a little bit of, uh, some programming stuff. Like I have used computers a lot and I think I am pretty good at it basically.
+
+Interviewer: What programming languages do you know?
+
+Candidate: Um, I know like, you know, some basic stuff. I have heard of Python I think. Like I have not really used it much but I know what it is basically. I also know like Microsoft Word and Excel which are like programming kind of.
+
+Interviewer: Can you describe a project you have worked on?
+
+Candidate: Uh, so like I did this thing in school where we had to like make a presentation. It was about technology and stuff. Um, I worked with my friend and we like put together some slides. It was actually really good I think. Like we got a decent grade on it basically.
+
+Interviewer: How do you handle debugging or solving technical problems?
+
+Candidate: Um, I usually like ask someone else or like Google it you know. Like I am not really sure how to do it on my own basically. I think like with more time I could figure it out but um yeah I usually need help.
+
+Interviewer: What do you know about databases or data structures?
+
+Candidate: Uh, databases are like where you store stuff right? Like I have heard of them. Um, I am not really sure about the technical details you know. Like I have not really worked with them. Data structures I think are like arrays or something basically.
+
+Interviewer: Where do you see yourself in 5 years?
+
+Candidate: Um, like I just want a job basically. I am not really sure what I want to do. Like maybe something with computers. I think I will figure it out you know. Um, yeah basically just like working somewhere I guess.

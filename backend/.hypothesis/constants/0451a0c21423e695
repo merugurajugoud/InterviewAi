@@ -1,0 +1,4 @@
+# file: C:\Users\BHANU\OneDrive\Documents\fp\backend\services\feedback_service.py
+# hypothesis_version: 6.151.11
+
+[0.05, 0.3, 0.4, 0.5, 'bachelor', 'communication_gaps', 'communication_score', 'education', 'experience_gaps', 'experience_years', 'filler_ratio', 'job_role', 'keyword_match_score', 'master', 'phd', 'sentiment_score', 'skill_gaps', 'skills', 'this role']

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.jsx'
-import { getRecruiterDashboard, getReportUrl } from '../services/api'
+import { getRecruiterDashboard, downloadReport } from '../services/api'
 import toast from 'react-hot-toast'
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -18,6 +18,7 @@ export default function RecruiterDashboard() {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('All')
   const [loading, setLoading] = useState(true)
+  const [formatModal, setFormatModal] = useState({ open: false, resultId: null })
 
   useEffect(() => {
     getRecruiterDashboard()
@@ -169,15 +170,13 @@ export default function RecruiterDashboard() {
                           >
                             <Eye size={14} />
                           </button>
-                          <a
-                            href={getReportUrl(c.result_id)}
-                            target="_blank"
-                            rel="noreferrer"
+                          <button
+                            onClick={() => setFormatModal({ open: true, resultId: c.result_id })}
                             className="p-1.5 rounded-lg bg-green-600/20 hover:bg-green-600/40 text-green-400 transition"
-                            title="Download PDF"
+                            title="Download Report"
                           >
                             <Download size={14} />
-                          </a>
+                          </button>
                         </>
                       )}
                     </div>
@@ -188,6 +187,25 @@ export default function RecruiterDashboard() {
           </table>
         </div>
       </div>
+      {formatModal.open && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => setFormatModal({ open: false, resultId: null })}>
+          <div className="bg-gray-900 border border-gray-700 rounded-xl p-6 flex flex-col gap-4 min-w-[240px]" onClick={e => e.stopPropagation()}>
+            <p className="text-white font-semibold text-center">Select Report Format</p>
+            <button
+              onClick={() => { downloadReport(formatModal.resultId, 'pdf').catch(() => toast.error('Download failed')); setFormatModal({ open: false, resultId: null }) }}
+              className="btn-primary flex items-center justify-center gap-2"
+            >
+              <Download size={14} /> PDF
+            </button>
+            <button
+              onClick={() => { downloadReport(formatModal.resultId, 'docx').catch(() => toast.error('Download failed')); setFormatModal({ open: false, resultId: null }) }}
+              className="btn-secondary flex items-center justify-center gap-2"
+            >
+              <Download size={14} /> DOCX
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

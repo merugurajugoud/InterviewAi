@@ -1,0 +1,4 @@
+# file: C:\Users\BHANU\OneDrive\Documents\fp\backend\services\ml_service.py
+# hypothesis_version: 6.151.11
+
+[-0.1, 0.0, 0.05, 0.1, 0.2, 0.25, 0.4, 0.5, 0.6, 0.8, 1.0, 10.0, 100, '../ml/model.pkl', '../ml/scaler.pkl', 'Rejected', 'Selected', 'bachelor', 'be', 'bsc', 'btech', 'communication_score', 'confidence', 'decision', 'diploma', 'doctorate', 'education', 'education_score', 'experience_years', 'feature_vector', 'filler_ratio', 'keyword_match_score', 'master', 'mba', 'msc', 'mtech', 'phd', 'rb', 'score', 'sentiment_score', 'skills', 'skills_count', 'vocab_richness']

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.jsx'
-import { getCandidateDashboard, getReportUrl } from '../services/api'
+import { getCandidateDashboard, downloadReport } from '../services/api'
 import toast from 'react-hot-toast'
 import { LogOut, Download, TrendingUp, AlertCircle, CheckCircle, Bot, Plus } from 'lucide-react'
 import { RadialBarChart, RadialBar, ResponsiveContainer } from 'recharts'
@@ -11,6 +11,7 @@ export default function CandidateDashboard() {
   const navigate = useNavigate()
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [formatModal, setFormatModal] = useState({ open: false, resultId: null })
 
   useEffect(() => {
     const email = localStorage.getItem('email')
@@ -73,17 +74,19 @@ export default function CandidateDashboard() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
               <div className="card flex flex-col items-center">
                 <p className="text-gray-400 text-sm mb-2">Your Score</p>
-                <ResponsiveContainer width={160} height={160}>
-                  <RadialBarChart
-                    cx="50%" cy="50%"
-                    innerRadius="65%" outerRadius="100%"
-                    startAngle={90} endAngle={90 - 360 * (result.score / 100)}
-                    data={[{ value: result.score, fill: isSelected ? '#22c55e' : '#ef4444' }]}
-                  >
-                    <RadialBar dataKey="value" cornerRadius={8} />
-                  </RadialBarChart>
-                </ResponsiveContainer>
-                <p className="text-4xl font-extrabold text-white -mt-8">{result.score}%</p>
+                <div className="relative w-40 h-40">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <RadialBarChart
+                      cx="50%" cy="50%"
+                      innerRadius="65%" outerRadius="100%"
+                      startAngle={90} endAngle={90 - 360 * (result.score / 100)}
+                      data={[{ value: result.score, fill: isSelected ? '#22c55e' : '#ef4444' }]}
+                    >
+                      <RadialBar dataKey="value" cornerRadius={8} />
+                    </RadialBarChart>
+                  </ResponsiveContainer>
+                  <p className="absolute inset-0 flex items-center justify-center text-4xl font-extrabold text-white">{result.score}%</p>
+                </div>
               </div>
 
               <div className="card flex flex-col justify-center gap-4">
@@ -105,14 +108,12 @@ export default function CandidateDashboard() {
                   <p className="text-brand-400 font-semibold text-sm mt-1">{result.confidence}%</p>
                 </div>
                 {result.result_id || result.id ? (
-                  <a
-                    href={getReportUrl(result.id || result.result_id)}
-                    target="_blank"
-                    rel="noreferrer"
+                  <button
+                    onClick={() => setFormatModal({ open: true, resultId: result.id || result.result_id })}
                     className="btn-secondary flex items-center gap-2 w-fit"
                   >
                     <Download size={14} /> Download Report
-                  </a>
+                  </button>
                 ) : null}
               </div>
             </div>
@@ -162,6 +163,25 @@ export default function CandidateDashboard() {
           </>
         )}
       </div>
+      {formatModal.open && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => setFormatModal({ open: false, resultId: null })}>
+          <div className="bg-gray-900 border border-gray-700 rounded-xl p-6 flex flex-col gap-4 min-w-[240px]" onClick={e => e.stopPropagation()}>
+            <p className="text-white font-semibold text-center">Select Report Format</p>
+            <button
+              onClick={() => { downloadReport(formatModal.resultId, 'pdf').catch(() => toast.error('Download failed')); setFormatModal({ open: false, resultId: null }) }}
+              className="btn-primary flex items-center justify-center gap-2"
+            >
+              <Download size={14} /> PDF
+            </button>
+            <button
+              onClick={() => { downloadReport(formatModal.resultId, 'docx').catch(() => toast.error('Download failed')); setFormatModal({ open: false, resultId: null }) }}
+              className="btn-secondary flex items-center justify-center gap-2"
+            >
+              <Download size={14} /> DOCX
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

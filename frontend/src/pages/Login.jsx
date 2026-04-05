@@ -9,13 +9,26 @@ export default function Login() {
   const [params] = useSearchParams()
   const role = params.get('role') || 'candidate'
   const [form, setForm] = useState({ email: '', password: '' })
+  const [errors, setErrors] = useState({})
   const [showPwd, setShowPwd] = useState(false)
   const [loading, setLoading] = useState(false)
   const { login } = useAuth()
   const navigate = useNavigate()
 
+  const validateForm = () => {
+    const newErrors = {}
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) newErrors.email = 'Invalid email format'
+    if (!form.password) newErrors.password = 'Password is required'
+    setErrors(newErrors)
+    return Object.keys(newErrors).length === 0
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (!validateForm()) {
+      toast.error('Please fix the errors in the form')
+      return
+    }
     setLoading(true)
     try {
       const res = await loginUser(form)
@@ -49,12 +62,16 @@ export default function Login() {
               <input
                 id="email"
                 type="email"
-                className="input"
+                className={`input ${errors.email ? 'border-red-500/50 focus:border-red-500 focus:ring-red-500/20' : ''}`}
                 placeholder="you@example.com"
                 value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                onChange={(e) => {
+                  setForm({ ...form, email: e.target.value })
+                  if (errors.email) setErrors({ ...errors, email: null })
+                }}
                 required
               />
+              {errors.email && <p className="text-red-400 text-xs mt-1.5">{errors.email}</p>}
             </div>
             <div>
               <label className="label">Password</label>
@@ -62,10 +79,13 @@ export default function Login() {
                 <input
                   id="password"
                   type={showPwd ? 'text' : 'password'}
-                  className="input pr-11"
+                  className={`input pr-11 ${errors.password ? 'border-red-500/50 focus:border-red-500 focus:ring-red-500/20' : ''}`}
                   placeholder="••••••••"
                   value={form.password}
-                  onChange={(e) => setForm({ ...form, password: e.target.value })}
+                  onChange={(e) => {
+                    setForm({ ...form, password: e.target.value })
+                    if (errors.password) setErrors({ ...errors, password: null })
+                  }}
                   required
                 />
                 <button
@@ -76,6 +96,7 @@ export default function Login() {
                   {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
+              {errors.password && <p className="text-red-400 text-xs mt-1.5">{errors.password}</p>}
             </div>
             <button type="submit" disabled={loading} className="btn-primary w-full mt-2">
               {loading ? 'Signing in…' : 'Sign In'}

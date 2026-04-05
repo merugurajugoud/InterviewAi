@@ -40,8 +40,9 @@ export default function AssistantPage() {
       const res = await askAssistant({ message: userMessage, context: contextString })
       setMessages(prev => [...prev, { role: 'assistant', text: res.data.reply }])
     } catch (err) {
-      toast.error('Failed to get response from Assistant')
-      setMessages(prev => [...prev, { role: 'assistant', text: "Sorry, I encountered an error answering that." }])
+      const msg = err.response?.data?.detail || 'Failed to get response from Assistant'
+      toast.error(msg)
+      setMessages(prev => [...prev, { role: 'assistant', text: `Error: ${msg}` }])
     } finally {
       setLoading(false)
     }
