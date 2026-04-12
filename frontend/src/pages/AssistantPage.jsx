@@ -49,13 +49,13 @@ export default function AssistantPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-950 p-6 flex flex-col h-screen">
-      <div className="max-w-4xl mx-auto w-full flex-grow flex flex-col">
+    <div className="min-h-screen bg-gray-950 p-6 flex flex-col" style={{ height: '100dvh' }}>
+      <div className="max-w-4xl mx-auto w-full flex flex-col" style={{ height: '100%' }}>
         <button onClick={() => navigate(-1)} className="text-gray-500 hover:text-gray-300 text-sm mb-4 self-start">
           ← Back
         </button>
         
-        <div className="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden flex flex-col flex-grow shadow-2xl">
+        <div className="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden flex flex-col shadow-2xl" style={{ flex: 1, minHeight: 0 }}>
           <div className="bg-gray-800 p-4 border-b border-gray-700 flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-brand-600/30 flex items-center justify-center">
               <Bot size={20} className="text-brand-400" />

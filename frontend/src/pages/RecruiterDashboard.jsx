@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useState, useCallback } from 'react'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { getRecruiterDashboard, downloadReport } from '../services/api'
 import toast from 'react-hot-toast'
@@ -14,18 +14,22 @@ const COLORS = ['#6366f1', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6']
 export default function RecruiterDashboard() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [data, setData] = useState(null)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('All')
   const [loading, setLoading] = useState(true)
   const [formatModal, setFormatModal] = useState({ open: false, resultId: null })
 
-  useEffect(() => {
+  const fetchData = useCallback(() => {
+    setLoading(true)
     getRecruiterDashboard()
       .then((res) => setData(res.data))
       .catch(() => toast.error('Failed to load dashboard'))
       .finally(() => setLoading(false))
   }, [])
+
+  useEffect(() => { fetchData() }, [location.key, fetchData])
 
   const handleLogout = () => { logout(); navigate('/') }
 
@@ -74,8 +78,8 @@ export default function RecruiterDashboard() {
         {[
           { label: 'Total Candidates', value: analytics.total_candidates || 0 },
           { label: 'Average Score', value: `${analytics.avg_score || 0}%` },
-          { label: 'Selected', value: analytics.decision_counts?.Selected || 0 },
-          { label: 'Rejected', value: analytics.decision_counts?.Rejected || 0 },
+          { label: 'Strong Profiles', value: analytics.decision_counts?.Strong || 0 },
+          { label: 'Need Improvement', value: analytics.decision_counts?.['Needs Improvement'] || 0 },
         ].map(({ label, value }) => (
           <div key={label} className="card text-center">
             <p className="text-3xl font-bold text-brand-400">{value}</p>
@@ -101,10 +105,10 @@ export default function RecruiterDashboard() {
           <h3 className="font-semibold text-white mb-4">Decision Breakdown</h3>
           <ResponsiveContainer width="100%" height={200}>
             <PieChart>
-              <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
+              <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="45%" outerRadius={70}>
                 {pieData.map((_, idx) => <Cell key={idx} fill={COLORS[idx % COLORS.length]} />)}
               </Pie>
-              <Legend wrapperStyle={{ color: '#9ca3af', fontSize: 12 }} />
+              <Legend wrapperStyle={{ color: '#9ca3af', fontSize: 11 }} />
               <Tooltip contentStyle={{ background: '#1f2937', border: '1px solid #374151', borderRadius: 8 }} />
             </PieChart>
           </ResponsiveContainer>
@@ -124,7 +128,7 @@ export default function RecruiterDashboard() {
             />
           </div>
           <select className="input md:w-40" value={filter} onChange={(e) => setFilter(e.target.value)}>
-            {['All', 'Selected', 'Rejected', 'Pending'].map((f) => (
+            {['All', 'Strong', 'Moderate', 'Developing', 'Needs Improvement', 'Pending'].map((f) => (
               <option key={f}>{f}</option>
             ))}
           </select>
@@ -138,7 +142,7 @@ export default function RecruiterDashboard() {
                 <th className="text-left py-3 px-2">Email</th>
                 <th className="text-left py-3 px-2">Role</th>
                 <th className="text-left py-3 px-2">Score</th>
-                <th className="text-left py-3 px-2">Decision</th>
+                <th className="text-left py-3 px-2">Strength</th>
                 <th className="text-left py-3 px-2">Actions</th>
               </tr>
             </thead>
@@ -154,10 +158,12 @@ export default function RecruiterDashboard() {
                     {c.score != null ? `${c.score}%` : '—'}
                   </td>
                   <td className="py-3 px-2">
-                    <span className={
-                      c.decision === 'Selected' ? 'badge-selected' :
-                      c.decision === 'Rejected' ? 'badge-rejected' : 'badge-pending'
-                    }>{c.decision}</span>
+                    <span className="px-2 py-1 rounded-full text-xs font-semibold text-white" style={{
+                      background: {
+                        'Strong': '#22c55e', 'Moderate': '#6366f1',
+                        'Developing': '#f59e0b', 'Needs Improvement': '#ef4444',
+                      }[c.decision] || '#6b7280'
+                    }}>{c.decision || 'Pending'}</span>
                   </td>
                   <td className="py-3 px-2">
                     <div className="flex gap-2">

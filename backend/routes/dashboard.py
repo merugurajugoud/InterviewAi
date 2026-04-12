@@ -19,23 +19,31 @@ def _serialize(doc: dict) -> dict:
 @router.get("/recruiter")
 async def recruiter_dashboard(current_user: dict = Depends(require_admin)):
     db = get_db()
-    candidates = await db.candidates.find().to_list(length=200)
+    recruiter_id = str(current_user.get("_id") or current_user.get("id", ""))
+
+    # Only show candidates uploaded by this recruiter
+    candidates = await db.candidates.find({"uploaded_by": recruiter_id}).to_list(length=200)
     candidates = [_serialize(c) for c in candidates]
 
     # Enrich with result data
     enriched = []
     total_scores = []
-    decision_counts = {"Selected": 0, "Rejected": 0, "Pending": 0}
+    decision_counts = {"Strong": 0, "Moderate": 0, "Developing": 0, "Needs Improvement": 0, "Pending": 0}
 
     for c in candidates:
-        interview = await db.interviews.find_one({"candidate_id": c["id"]})
+        # Get latest interview for this candidate
+        interviews = await db.interviews.find({"candidate_id": c["id"]}).sort("created_at", -1).limit(1).to_list(1)
+        interview = interviews[0] if interviews else None
         result = None
         if interview:
-            result = await db.results.find_one({"interview_id": str(interview["_id"])})
+            # Get latest result for this interview
+            results = await db.results.find({"candidate_id": c["id"]}).sort("created_at", -1).limit(1).to_list(1)
+            result = results[0] if results else None
 
         if result:
             result = _serialize(result)
-            decision_counts[result.get("decision", "Pending")] += 1
+            strength = result.get("decision", "Pending")
+            decision_counts[strength] = decision_counts.get(strength, 0) + 1
             total_scores.append(result.get("score", 0))
             c["score"] = result.get("score")
             c["decision"] = result.get("decision")
@@ -82,12 +90,11 @@ async def candidate_dashboard(user_email: str, current_user: dict = Depends(get_
         return {"message": "No evaluation data found yet.", "result": None, "feedback": None}
 
     candidate = _serialize(candidate)
-    interview = await db.interviews.find_one({"candidate_id": candidate["id"]})
-    if not interview:
-        return {"candidate": candidate, "result": None, "feedback": None}
 
-    result = await db.results.find_one({"interview_id": str(interview["_id"])})
-    result = _serialize(result) if result else None
+    # Get the LATEST result for this candidate directly (not via interview)
+    result_cursor = db.results.find({"candidate_id": candidate["id"]}).sort("created_at", -1).limit(1)
+    results = await result_cursor.to_list(length=1)
+    result = _serialize(results[0]) if results else None
 
     feedback = None
     if result:

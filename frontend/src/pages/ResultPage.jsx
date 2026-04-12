@@ -5,13 +5,14 @@ import toast from 'react-hot-toast'
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
 } from 'recharts'
-import { Download, ArrowLeft, ShieldCheck, AlertCircle, CheckCircle } from 'lucide-react'
+import { Download, ArrowLeft, ShieldCheck, AlertCircle, TrendingUp } from 'lucide-react'
 
 export default function ResultPage() {
   const { resultId } = useParams()
   const navigate = useNavigate()
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [formatModal, setFormatModal] = useState(false)
 
   useEffect(() => {
     getResult(resultId)
@@ -24,9 +25,13 @@ export default function ResultPage() {
   if (!data) return null
 
   const { result, feedback, candidate } = data
-  const isSelected = result?.decision === 'Selected'
+  const strengthColor = {
+    'Strong': '#22c55e',
+    'Moderate': '#6366f1',
+    'Developing': '#f59e0b',
+    'Needs Improvement': '#ef4444',
+  }[result?.decision] || '#6366f1'
 
-  // Build feature breakdown chart data
   const featureData = Object.entries(result?.feature_breakdown || {}).map(([name, value]) => ({
     name: name.length > 22 ? name.slice(0, 20) + '…' : name,
     value: parseFloat((value * 100).toFixed(1)),
@@ -46,10 +51,10 @@ export default function ResultPage() {
             <ArrowLeft size={16} /> Back
           </button>
           <button
-            onClick={() => downloadReport(resultId, 'pdf')}
+            onClick={() => setFormatModal(true)}
             className="btn-primary flex items-center gap-2"
           >
-            <Download size={16} /> Download PDF Report
+            <Download size={16} /> Download Report
           </button>
         </div>
 
@@ -61,8 +66,8 @@ export default function ResultPage() {
               <p className="text-gray-400 text-sm">{candidate?.email} · {candidate?.job_role}</p>
             </div>
             <div className="flex flex-col items-start md:items-end gap-2">
-              <span className={isSelected ? 'badge-selected text-base px-4 py-2' : 'badge-rejected text-base px-4 py-2'}>
-                {isSelected ? <CheckCircle size={16} className="inline mr-1" /> : <AlertCircle size={16} className="inline mr-1" />}
+              <span className="px-4 py-2 rounded-full text-base font-semibold text-white" style={{ background: strengthColor }}>
+                <TrendingUp size={16} className="inline mr-1" />
                 {result?.decision}
               </span>
               <p className="text-3xl font-extrabold text-white">{result?.score}
@@ -98,7 +103,7 @@ export default function ResultPage() {
         {/* Explanations */}
         {result?.explanations?.length > 0 && (
           <div className="card mb-6">
-            <h2 className="font-semibold text-white mb-4">Why this decision was made</h2>
+            <h2 className="font-semibold text-white mb-4">Analysis Summary</h2>
             <ul className="space-y-3">
               {result.explanations.map((r, i) => (
                 <li key={i} className="flex items-start gap-3 text-sm text-gray-300 p-3 bg-gray-800/50 rounded-xl">
@@ -158,6 +163,21 @@ export default function ResultPage() {
           )}
         </div>
       </div>
+      {formatModal && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={() => setFormatModal(false)}>
+          <div className="bg-gray-900 border border-gray-700 rounded-xl p-6 flex flex-col gap-4 min-w-[240px]" onClick={e => e.stopPropagation()}>
+            <p className="text-white font-semibold text-center">Select Report Format</p>
+            <button onClick={() => { downloadReport(resultId, 'pdf').catch(() => toast.error('Download failed')); setFormatModal(false) }}
+              className="btn-primary flex items-center justify-center gap-2">
+              <Download size={14} /> PDF
+            </button>
+            <button onClick={() => { downloadReport(resultId, 'docx').catch(() => toast.error('Download failed')); setFormatModal(false) }}
+              className="btn-secondary flex items-center justify-center gap-2">
+              <Download size={14} /> DOCX
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

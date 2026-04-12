@@ -1,33 +1,41 @@
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useState, useCallback } from 'react'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.jsx'
 import { getCandidateDashboard, downloadReport } from '../services/api'
 import toast from 'react-hot-toast'
-import { LogOut, Download, TrendingUp, AlertCircle, CheckCircle, Bot, Plus } from 'lucide-react'
+import { LogOut, Download, TrendingUp, AlertCircle, Bot, Plus } from 'lucide-react'
 import { RadialBarChart, RadialBar, ResponsiveContainer } from 'recharts'
 
 export default function CandidateDashboard() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [formatModal, setFormatModal] = useState({ open: false, resultId: null })
 
-  useEffect(() => {
+  const fetchData = useCallback(() => {
     const email = localStorage.getItem('email')
     if (!email) { setLoading(false); return }
+    setLoading(true)
     getCandidateDashboard(email)
       .then((res) => setData(res.data))
       .catch(() => toast.error('Failed to load your data'))
       .finally(() => setLoading(false))
   }, [])
 
+  // Refetch every time this page is navigated to
+  useEffect(() => { fetchData() }, [location.key, fetchData])
+
   const handleLogout = () => { logout(); navigate('/') }
 
   const result = data?.result
   const feedback = data?.feedback
   const candidate = data?.candidate
-  const isSelected = result?.decision === 'Selected'
+  const strengthColor = {
+    'Strong': '#22c55e', 'Moderate': '#6366f1',
+    'Developing': '#f59e0b', 'Needs Improvement': '#ef4444',
+  }[result?.decision] || '#6366f1'
 
   if (loading) return <div className="flex items-center justify-center h-screen text-gray-400">Loading…</div>
 
@@ -80,7 +88,7 @@ export default function CandidateDashboard() {
                       cx="50%" cy="50%"
                       innerRadius="65%" outerRadius="100%"
                       startAngle={90} endAngle={90 - 360 * (result.score / 100)}
-                      data={[{ value: result.score, fill: isSelected ? '#22c55e' : '#ef4444' }]}
+                      data={[{ value: result.score, fill: strengthColor }]}
                     >
                       <RadialBar dataKey="value" cornerRadius={8} />
                     </RadialBarChart>
@@ -91,9 +99,9 @@ export default function CandidateDashboard() {
 
               <div className="card flex flex-col justify-center gap-4">
                 <div>
-                  <p className="text-gray-400 text-sm mb-1">Decision</p>
-                  <span className={isSelected ? 'badge-selected text-lg px-4 py-1.5' : 'badge-rejected text-lg px-4 py-1.5'}>
-                    {isSelected ? <CheckCircle size={18} className="inline mr-1" /> : <AlertCircle size={18} className="inline mr-1" />}
+                  <p className="text-gray-400 text-sm mb-1">Strength Level</p>
+                  <span className="px-4 py-1.5 rounded-full text-base font-semibold text-white" style={{ background: strengthColor }}>
+                    <TrendingUp size={16} className="inline mr-1" />
                     {result.decision}
                   </span>
                 </div>
@@ -121,7 +129,7 @@ export default function CandidateDashboard() {
             {/* Explanation */}
             {result.explanations?.length > 0 && (
               <div className="card mb-6">
-                <h2 className="font-semibold text-white mb-4">Why this decision was made</h2>
+                <h2 className="font-semibold text-white mb-4">Analysis Summary</h2>
                 <ul className="space-y-2">
                   {result.explanations.map((r, i) => (
                     <li key={i} className="flex items-start gap-2 text-sm text-gray-300">
