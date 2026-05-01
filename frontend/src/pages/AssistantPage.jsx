@@ -10,7 +10,7 @@ export default function AssistantPage() {
   const { user } = useAuth()
   
   const [messages, setMessages] = useState([
-    { role: 'assistant', text: `Hello ${user?.username || ''}! I am your AI Interview Assistant powered by Gemini. ${user?.role === 'candidate' ? 'I can help you review your performance, suggest areas to improve, or conduct a mock interview Q&A.' : 'I can help you review candidate reports and find the perfect match.'}` }
+    { role: 'assistant', text: `Hi ${user?.username || ''}! I'm your AI Interview Assistant. Ask me anything about interviews, your performance, or practice questions.` }
   ])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -34,8 +34,9 @@ export default function AssistantPage() {
     setLoading(true)
 
     try {
-      // Pass the previous chat history as context
-      const contextString = `You are a helpful AI Assistant for an interview evaluation platform. The user logging in right now is a ${user?.role === 'candidate' ? 'Candidate seeking to improve their interview skills' : 'Recruiter looking to evaluate candidates'}.\n` + messages.map(m => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.text}`).join('\n')
+      // Keep only last 6 messages as context to avoid token limit
+      const recentMessages = messages.slice(-6)
+      const contextString = `You are a helpful AI Assistant for an interview evaluation platform. The user is a ${user?.role === 'candidate' ? 'Candidate seeking to improve their interview skills' : 'Recruiter looking to evaluate candidates'}.\n` + recentMessages.map(m => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.text}`).join('\n')
       
       const res = await askAssistant({ message: userMessage, context: contextString })
       setMessages(prev => [...prev, { role: 'assistant', text: res.data.reply }])

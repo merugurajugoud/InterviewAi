@@ -70,13 +70,16 @@ async def upload_transcript(
     filename = file.filename or ""
 
     if filename.lower().endswith((".mp3", ".wav", ".m4a")):
-        # Handle audio file using Gemini
         with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(filename)[1]) as tmp:
             tmp.write(file_bytes)
             tmp_path = tmp.name
-        
         try:
-            transcript_text = transcribe_audio(tmp_path)
+            import asyncio
+            loop = asyncio.get_running_loop()
+            transcript_text = await loop.run_in_executor(None, lambda: transcribe_audio(tmp_path))
+        except Exception as e:
+            logger.error(f"Audio transcription failed: {e}")
+            raise HTTPException(status_code=422, detail=f"Audio transcription failed: {str(e)[:200]}")
         finally:
             if os.path.exists(tmp_path):
                 os.remove(tmp_path)

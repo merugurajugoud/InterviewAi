@@ -32,9 +32,16 @@ export default function Login() {
     setLoading(true)
     try {
       const res = await loginUser(form)
+      const returnedRole = res.data.role
+      // Validate role matches the portal they're trying to access
+      const expectedRole = role === 'admin' ? 'admin' : 'candidate'
+      if (returnedRole !== expectedRole) {
+        toast.error(`This account is not a ${role === 'admin' ? 'Recruiter' : 'Candidate'} account.`)
+        return
+      }
       login({ ...res.data, email: form.email })
       toast.success(`Welcome back, ${res.data.username}!`)
-      navigate(res.data.role === 'admin' ? '/recruiter' : '/candidate')
+      navigate(returnedRole === 'admin' ? '/recruiter' : '/candidate')
     } catch (err) {
       toast.error(err.response?.data?.detail || 'Login failed')
     } finally {

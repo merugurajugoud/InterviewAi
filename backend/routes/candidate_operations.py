@@ -22,16 +22,12 @@ async def self_evaluate(
     file: UploadFile = File(...),
     current_user: dict = Depends(get_current_user)
 ):
-    """A 1-click self evaluation route for candidate users.
-    It uploads, transcribes, processes, and evaluates an interview instantly."""
-    
-    # 1. Ensure user is a candidate
     if current_user.get("role") != "candidate":
         raise HTTPException(status_code=403, detail="Only candidates can perform self-evaluations here.")
         
     db = get_db()
     
-    # 2. Get or Create Candidate profile
+    # Get or Create Candidate profile
     candidate = await db.candidates.find_one({"email": current_user["email"]})
     if not candidate:
         new_cand = {
@@ -50,33 +46,48 @@ async def self_evaluate(
     else:
         candidate_id = str(candidate["_id"])
         
-    # 3. Extract Transcript Text
+    # Extract Transcript Text
     file_bytes = await file.read()
     filename = file.filename or ""
+    logger.info(f"Self-evaluate: file={filename}, size={len(file_bytes)} bytes")
 
     if filename.lower().endswith((".mp3", ".wav", ".m4a")):
         with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(filename)[1]) as tmp:
             tmp.write(file_bytes)
             tmp_path = tmp.name
         try:
-            transcript_text = transcribe_audio(tmp_path)
+            import asyncio
+            logger.info(f"Starting audio transcription for {filename}")
+            loop = asyncio.get_running_loop()
+            transcript_text = await loop.run_in_executor(None, lambda: transcribe_audio(tmp_path))
+            logger.info(f"Transcription done, length={len(transcript_text)}")
+        except Exception as e:
+            logger.error(f"Audio transcription failed: {e}")
+            raise HTTPException(status_code=422, detail=f"Audio transcription failed: {str(e)[:300]}")
         finally:
             if os.path.exists(tmp_path):
                 os.remove(tmp_path)
     elif filename.lower().endswith(".pdf"):
         transcript_text = extract_text_from_pdf(file_bytes)
+        logger.info(f"PDF extracted, length={len(transcript_text)}")
     else:
         try:
             transcript_text = file_bytes.decode("utf-8")
         except UnicodeDecodeError:
             transcript_text = file_bytes.decode("latin-1")
+        logger.info(f"Text decoded, length={len(transcript_text)}")
 
-    if not transcript_text.strip():
-        raise HTTPException(status_code=400, detail="Could not extract text from the uploaded file.")
+    if not transcript_text or len(transcript_text.strip()) < 20:
+        raise HTTPException(status_code=400, detail=f"Transcript too short or empty (got {len(transcript_text.strip())} chars). Please upload a longer recording.")
         
-    # 4. Process NLP
-    scrubbed = scrub_transcript(transcript_text)
-    nlp_features = analyze_transcript(scrubbed)
+    # Process NLP
+    try:
+        scrubbed = scrub_transcript(transcript_text)
+        nlp_features = analyze_transcript(scrubbed)
+        logger.info(f"NLP done: keyword_match={nlp_features.get('keyword_match_score')}")
+    except Exception as e:
+        logger.error(f"NLP failed: {e}")
+        raise HTTPException(status_code=500, detail=f"NLP analysis failed: {str(e)[:200]}")
     
     interview_doc = {
         "candidate_id": candidate_id,
@@ -92,21 +103,25 @@ async def self_evaluate(
     
     await db.candidates.update_one({"_id": ObjectId(candidate_id)}, {"$set": {"interview_id": interview_id}})
     
-    # 5. Predict and Explain
-    profile = {
-        "skills": candidate.get("skills", []),
-        "experience_years": candidate.get("experience_years", 0),
-        "education": candidate.get("education", ""),
-        "job_role": candidate.get("job_role", ""),
-    }
+    # Predict and Explain
+    try:
+        profile = {
+            "skills": candidate.get("skills", []),
+            "experience_years": candidate.get("experience_years", 0),
+            "education": candidate.get("education", ""),
+            "job_role": candidate.get("job_role", ""),
+        }
+        prediction = predict(nlp_features, profile)
+        feature_vec = prediction["feature_vector"]
+        explanation = explain(nlp_features, profile, prediction["decision"])
+        bias_flags = check_bias(feature_vec, FEATURE_NAMES)
+        feedback = generate_feedback(explanation["reasons"], nlp_features, profile)
+        logger.info(f"Prediction done: score={prediction['score']}")
+    except Exception as e:
+        logger.error(f"Prediction failed: {e}")
+        raise HTTPException(status_code=500, detail=f"ML prediction failed: {str(e)[:200]}")
     
-    prediction = predict(nlp_features, profile)
-    feature_vec = prediction["feature_vector"]
-    explanation = explain(nlp_features, profile, prediction["decision"])
-    bias_flags = check_bias(feature_vec, FEATURE_NAMES)
-    feedback = generate_feedback(explanation["reasons"], nlp_features, profile)
-    
-    # 6. Save Results
+    # Save Results
     result_doc = {
         "interview_id": interview_id,
         "candidate_id": candidate_id,

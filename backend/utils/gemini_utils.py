@@ -12,21 +12,22 @@ _MODELS = ["gemini-2.0-flash-lite", "gemini-2.0-flash", "gemini-2.5-flash"]
 
 def _generate(prompt) -> str:
     from google import genai
+    import time
     client = genai.Client(api_key=GENAI_API_KEY)
     last_err = None
     for model in _MODELS:
-        try:
-            if isinstance(prompt, list):
+        for attempt in range(4):  # up to 4 attempts per model
+            try:
                 response = client.models.generate_content(model=model, contents=prompt)
-            else:
-                response = client.models.generate_content(model=model, contents=prompt)
-            return response.text
-        except Exception as e:
-            last_err = e
-            err = str(e)
-            if "429" in err or "503" in err or "quota" in err.lower() or "rate" in err.lower() or "unavailable" in err.lower():
-                continue
-            raise
+                return response.text
+            except Exception as e:
+                last_err = e
+                err = str(e)
+                if "429" in err or "503" in err or "quota" in err.lower() or "rate" in err.lower() or "unavailable" in err.lower():
+                    wait = [2, 5, 10, 20][attempt]
+                    time.sleep(wait)
+                    continue
+                raise
     raise last_err
 
 
@@ -51,23 +52,27 @@ def transcribe_audio(file_path: str) -> str:
     client = genai.Client(api_key=GENAI_API_KEY)
     last_err = None
     for model in _MODELS:
-        try:
-            response = client.models.generate_content(
-                model=model,
-                contents=[
-                    types.Content(parts=[
-                        types.Part(text="Please transcribe the following audio. Only return the transcription text, nothing else."),
-                        types.Part(inline_data=types.Blob(mime_type=mime, data=file_bytes)),
-                    ])
-                ]
-            )
-            return response.text
-        except Exception as e:
-            last_err = e
-            err = str(e)
-            if "429" in err or "503" in err or "quota" in err.lower() or "rate" in err.lower() or "unavailable" in err.lower():
-                continue
-            raise
+        for attempt in range(4):
+            try:
+                response = client.models.generate_content(
+                    model=model,
+                    contents=[
+                        types.Content(parts=[
+                            types.Part(text="Please transcribe the following audio. Only return the transcription text, nothing else."),
+                            types.Part(inline_data=types.Blob(mime_type=mime, data=file_bytes)),
+                        ])
+                    ]
+                )
+                return response.text
+            except Exception as e:
+                last_err = e
+                err = str(e)
+                if "429" in err or "503" in err or "quota" in err.lower() or "rate" in err.lower() or "unavailable" in err.lower():
+                    wait = [2, 5, 10, 20][attempt]
+                    import time
+                    time.sleep(wait)
+                    continue
+                raise
     raise last_err
 
 
