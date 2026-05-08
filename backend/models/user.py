@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
 from typing import Optional
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 import re
@@ -14,7 +14,7 @@ class UserBase(BaseModel):
 
     @validator("email")
     def validate_email(cls, v):
-        if not re.match(r"^[\w\.-]+@([\w-]+\.)+[\w-]{2,4}$", v):
+        if not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", v):
             raise ValueError("Invalid email format")
         return v
         
@@ -45,7 +45,7 @@ class UserLogin(BaseModel):
 class UserInDB(UserBase):
     id: Optional[str] = None
     hashed_password: str
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 class UserResponse(UserBase):

@@ -4,7 +4,7 @@ from database import get_db
 from models.user import UserCreate
 from utils.jwt_utils import create_access_token
 from bson import ObjectId
-from datetime import datetime
+from datetime import datetime, timezone
 
 def hash_password(password: str) -> str:
     salt = bcrypt.gensalt()
@@ -26,7 +26,7 @@ async def register_user(user_data: UserCreate) -> dict:
         "username": user_data.username,
         "role": user_data.role,
         "hashed_password": hash_password(user_data.password),
-        "created_at": datetime.utcnow(),
+        "created_at": datetime.now(timezone.utc),
     }
     result = await db.users.insert_one(user_doc)
     return {"id": str(result.inserted_id), "email": user_data.email, "role": user_data.role}

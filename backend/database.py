@@ -15,8 +15,19 @@ client: AsyncIOMotorClient = None
 
 async def connect_db():
     global client
-    client = AsyncIOMotorClient(MONGO_URI)
-    print(f"[DB] Connected to MongoDB: {DB_NAME}")
+    try:
+        import certifi
+        client = AsyncIOMotorClient(
+            MONGO_URI,
+            serverSelectionTimeoutMS=10000,
+            tlsCAFile=certifi.where(),
+        )
+        await client.admin.command("ping")
+        print(f"[DB] Connected to MongoDB: {DB_NAME}")
+    except Exception as e:
+        print(f"[DB] Warning: Could not verify MongoDB connection: {e}")
+        print("[DB] Server will start anyway - database operations may fail")
+        # Don't raise - allow server to start
 
 
 async def close_db():
